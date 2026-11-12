@@ -32,7 +32,7 @@ class KeycloakDirectory implements Directory
         $inherited = $this->groupTemplates(array_keys(array_filter($rows, fn(array $row): bool => self::templates($row) === [])));
         $users = [];
         foreach ($rows as $row) {
-            $user = self::user($row, $inherited[(string)$row['id']] ?? []);
+            $user = self::user($row, $this->settings->keycloakEmailAttribute, $inherited[(string)$row['id']] ?? []);
             $users[$user->id] = $user;
         }
         return new Listing($users, $withGroups ? $this->groups($users) : null);
@@ -43,9 +43,9 @@ class KeycloakDirectory implements Directory
      *
      * @param string[] $groupTemplates template values of its groups, used if the user has none of its own
      */
-    public static function user(array $row, array $groupTemplates = []): DirectoryUser
+    public static function user(array $row, string $emailAttribute = 'email', array $groupTemplates = []): DirectoryUser
     {
-        $email = (isset($row['email']) && $row['email'] !== '') ? strtolower((string)$row['email']) : null;
+        $email = self::email($row, $emailAttribute);
         return new DirectoryUser((string)$row['id'], $email, trim(($row['firstName'] ?? '') . ' ' . ($row['lastName'] ?? '')),
             !empty($row['enabled']), self::templates($row) ?: $groupTemplates);
     }
@@ -99,6 +99,26 @@ class KeycloakDirectory implements Directory
             $groups += $this->templateGroups($children, $templates);
         }
         return $groups;
+    }
+
+    /** Email from a Keycloak Admin API user representation; a custom attribute uses its first value. */
+    public static function email(array $row, string $emailAttribute = 'email'): ?string
+    {
+        $email = $emailAttribute === 'email' ? ($row['email'] ?? null) : ($row['attributes'][$emailAttribute] ?? null);
+        if ($emailAttribute !== 'email' && is_array($email)) {
+            $email = $email[0] ?? null;
+        }
+        return self::normalizeEmail($email);
+    }
+
+    /** A mailbox email from a Keycloak API response or OIDC claim. */
+    public static function normalizeEmail(mixed $email): ?string
+    {
+        if (!is_string($email)) {
+            return null;
+        }
+        $email = strtolower(trim($email));
+        return filter_var($email, FILTER_VALIDATE_EMAIL) ? $email : null;
     }
 
     /**

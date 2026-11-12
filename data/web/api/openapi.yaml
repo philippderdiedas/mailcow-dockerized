@@ -3233,6 +3233,15 @@ components:
             - boolean
           description: (0/1) Keycloak; check mail client passwords through the Keycloak admin API
           default: 0
+        keycloak_email_attribute:
+          type: string
+          description: >-
+            Keycloak; Admin REST API user attribute holding the mailbox address for
+            imports, sync and the mailpassword flow. A custom attribute also needs a
+            Keycloak protocol mapper exposing an OIDC UserInfo claim of the same name
+            for the interactive login.
+          default: email
+          example: mailcow_email
         group_paths:
           type: string
           description: >-
@@ -12803,6 +12812,7 @@ paths:
                     version: 26.1.3
                     login_provisioning: 1
                     mailpassword_flow: 0
+                    keycloak_email_attribute: email
                     periodic_sync: 1
                     import_users: 1
                     sync_interval: 15
