@@ -29,7 +29,7 @@ class KeycloakDirectoryTest extends TestCase
         $this->assertSame('User 1', $listing->users['u1']->name);
         $this->assertSame(['staff'], $listing->users['u1']->templateValues);
         $this->assertFalse($listing->users['u2']->enabled);
-        $this->assertSame(['/users?briefRepresentation=false&first=0&max=100', '/users?briefRepresentation=false&first=100&max=100'],
+        $this->assertSame(array_map(fn($first) => '/users?briefRepresentation=false&first=' . $first . '&max=25', range(0, 150, 25)),
             $client->paths());
         $this->assertSame('email', Settings::fromArray([])->keycloakEmailAttribute);
     }

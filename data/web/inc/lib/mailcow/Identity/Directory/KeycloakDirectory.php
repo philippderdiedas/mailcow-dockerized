@@ -15,7 +15,7 @@ use Mailcow\Identity\Model\Settings;
  */
 class KeycloakDirectory implements Directory
 {
-    private const PAGE = 100;
+    private const PAGE = 25;
 
     public function __construct(private KeycloakClient $client, private Settings $settings)
     {
